@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Design Fixation Analyzer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235b4ce6'/%3E%3Cpath d='M9 23 L15 9 L17 17 L23 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="logo"><svg viewBox="0 0 32 32"><path d="M9 23 L15 9 L17 17 L23 9" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div><div class="brand-name">Design Fixation Analyzer</div>
+             <div class="brand-sub">Multimodal LLM evaluation pipeline</div></div>
+    </div>
+    <div class="top-actions">
+        <span class="pill" id="apiPill">Checking APIs…</span>
+        <div class="menu">
+            <button class="secondary" onclick="this.parentElement.classList.toggle('open')">Export results ▾</button>
+            <div class="menu-items">
+                <a href="/api/export.csv">CSV (one row per sketch × model)</a>
+                <a href="/api/export.json">JSON (every evaluation, with raw answers)</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <h1>Evaluate a design sketch</h1>
+    <p class="lead">Compare a student sketch with the reference design across three multimodal LLMs.
+        Sketches are anonymized before anything is sent.</p>
+
+    <div class="layout">
+        <!-- Input designs -->
+        <section class="card">
+            <h2>Input designs</h2>
+            <p class="muted small">The reference design and an anonymized student sketch.</p>
+
+            <h3>1. Reference design</h3>
+            <figure class="thumb"><img src="/images/reference.png" alt="Reference design" data-zoom></figure>
+            <details class="small"><summary id="inventorySummary">Counted features</summary>
+                <ol id="inventoryList" class="inventory"></ol>
+                <p class="muted" id="inventorySource"></p></details>
+
+            <h3>2. Student sketch</h3>
+            <label class="drop" id="drop">
+                <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.webp" hidden>
+                <div id="dropEmpty">
+                    <div class="plus">+</div>
+                    <b>Drop a sketch here</b>
+                    <div class="muted small">PNG, JPG or WEBP. You will black out names before it is used.</div>
+                </div>
+                <figure class="thumb hidden" id="sketchPreview"><img alt="Anonymized sketch" data-zoom></figure>
+            </label>
+            <div class="row small" id="sketchActions">
+                <select id="sketchSelect" onchange="selectSketch(this.value)"></select>
+                <button class="link" id="reanonBtn" onclick="reanonymize()">Re-anonymize</button>
+            </div>
+            <div class="notice hidden" id="unanonNotice"></div>
+
+            <button class="primary wide" id="runBtn" onclick="runSelected()">Run three-model evaluation</button>
+            <button class="secondary wide" id="runAllBtn" onclick="runAll()">Evaluate all sketches</button>
+            <div class="progress hidden" id="progress">
+                <div class="bar"><span id="progressBar"></span></div>
+                <div class="row small"><span id="progressText"></span>
+                    <button class="link" onclick="stopRequested = true">Stop</button></div>
+            </div>
+        </section>
+
+        <!-- Model evaluations -->
+        <section class="card">
+            <div class="card-head">
+                <h2>Model evaluations</h2>
+                <span class="pill neutral" id="sketchLabel">No sketch</span>
+            </div>
+            <div id="evaluation"><p class="empty">Choose or drop a sketch, then run the evaluation.</p></div>
+        </section>
+    </div>
+
+    <!-- Study-level agreement -->
+    <section class="card">
+        <div class="card-head">
+            <div><h2>Study-level agreement</h2>
+                <p class="muted small" id="agreementSub">Fleiss' κ across all evaluated sketches and three models</p></div>
+            <button class="secondary small" onclick="loadAgreement()">Refresh</button>
+        </div>
+        <div id="agreement"></div>
+    </section>
+</main>
+
+<!-- Redaction editor -->
+<div class="modal hidden" id="redactModal">
+    <div class="modal-box">
+        <div class="card-head">
+            <h2>Anonymize sketch</h2>
+            <button class="link" onclick="closeRedaction()">Cancel</button>
+        </div>
+        <p class="small">Drag on the image to cover every <b>name, student number, signature, e-mail address and face</b>.
+            Covered areas become solid black in the copy sent to the models. The original stays on this computer.</p>
+        <div class="row small">
+            <button class="secondary small" onclick="boxes.pop(); draw()">Undo box</button>
+            <button class="secondary small" onclick="boxes = []; draw()">Clear</button>
+            <span class="muted" id="boxCount"></span>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
+        <label class="check"><input type="checkbox" id="confirmCheck">
+            I checked the whole image: no names, student numbers, signatures, e-mail addresses or faces remain visible.</label>
+        <div class="row">
+            <input type="text" id="initials" placeholder="Your initials" maxlength="12">
+            <span class="spacer"></span>
+            <button class="primary" id="saveAnonBtn" onclick="saveRedaction()">Save anonymized copy</button>
+        </div>
+    </div>
+</div>
+
+<div class="lightbox hidden" id="lightbox" onclick="this.classList.add('hidden')"><img alt=""></div>
+<div id="toasts"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

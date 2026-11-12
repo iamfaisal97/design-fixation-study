@@ -1,0 +1,38 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Test cache
+.pytest_cache/
+
+# Virtual environments
+.venv
+venv/
+
+# Environment variables
+.env
+
+# Experiment outputs
+results/
+
+# Student sketches: real student work, excluded until ethics/data
+# authorization is confirmed. The reference image is kept.
+stimuli/*
+!stimuli/example.png
+!stimuli/reference_inventory.example.csv
+
+# Original (unredacted) scans and the raw-file -> sketch id mapping.
+# Never commit, never upload.
+private/
+
+# Papers and working notes kept out of the repo
+*.pdf
+chat-LLM Bias.txt
+
+# Internal working notes: confidential peer reviews and superseded plans
+REVISION_PLAN.md
+FEATURE_FIXATION_PLAN.md

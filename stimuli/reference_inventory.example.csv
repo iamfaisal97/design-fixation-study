@@ -1,0 +1,8 @@
+key,name,label,definition,essential
+straw,Straw,1,a drinking straw or spout protruding from the lid for sipping,0
+lock,Lock,2,"a latch, clip, or locking mechanism securing the lid or spout",0
+handle,Handle,3,"a carrying handle, loop, or strap attached to the bottle or lid",0
+scale,Scale,4,volume or intake markings on the bottle body (a graduated scale),0
+curve,Curve,5,the waisted or indented grip contour of the reference bottle body,0
+second_cup,Second Cup,6,a flip-open cap or lid that serves as a secondary cup or cover,0
+body,Body,,a container body that holds the liquid,1

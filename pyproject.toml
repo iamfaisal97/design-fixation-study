@@ -1,0 +1,24 @@
+[project]
+name = "design-fixation-study"
+version = "0.1.0"
+description = "Design Fixation Analyzer: multimodal LLM coding of design fixation in student sketches"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic",
+    "fastapi",
+    "httpx",
+    "numpy>=2.5.2",
+    "openai",
+    "pillow>=13.0.0",
+    "python-dotenv",
+    "python-multipart",
+    "scikit-learn>=1.9.0",
+    "statsmodels>=0.14.6",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
