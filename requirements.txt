@@ -4,7 +4,7 @@ python-multipart
 python-dotenv
 httpx
 openai
-anthropic
+anthropic<1
 Pillow
 statsmodels
 numpy

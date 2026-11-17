@@ -5,7 +5,7 @@ description = "Design Fixation Analyzer: multimodal LLM coding of design fixatio
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "anthropic",
+    "anthropic<1",  # 1.x+ uses API 2026-10-21, which rejects temperature=0 (pilot setting)
     "fastapi",
     "httpx",
     "numpy>=2.5.2",
