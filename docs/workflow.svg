@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b2b3a"/></marker></defs>
+<rect width="1600" height="900" fill="#f4f4f6"/>
+<text x="34" y="46" font-size="24" font-weight="700" fill="#1f1d3d">Design Fixation Analyzer: workflow</text>
+<text x="34" y="88" font-size="12" font-weight="700" fill="#7b8193" letter-spacing=".08em">1  REFERENCE DESIGN</text>
+<text x="34" y="308" font-size="12" font-weight="700" fill="#7b8193" letter-spacing=".08em">2  ANONYMIZE THE SKETCH</text>
+<text x="160" y="530" font-size="12" font-weight="700" fill="#7b8193" letter-spacing=".08em">3  CODING, HUMAN COMPARISON AND RESULTS</text>
+<rect x="30.0" y="121.0" width="160" height="58" rx="10" fill="#ffd83d" stroke="#a88a00" stroke-width="1.5"/>
+<text x="110" y="155.2" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Start</text>
+<rect x="238.0" y="117.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="330" y="145.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Choose reference</text>
+<text x="330" y="164.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">design</text>
+<polygon points="550,94.0 628.0,150 550,206.0 472.0,150" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="550" y="146.2" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">Built-in</text>
+<text x="550" y="163.7" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">water bottle?</text>
+<rect x="678.0" y="117.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="770" y="145.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Upload reference</text>
+<text x="770" y="164.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">image</text>
+<rect x="898.0" y="117.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="990" y="145.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">AI proposes the</text>
+<text x="990" y="164.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">features</text>
+<rect x="1118.0" y="117.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="1210" y="145.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Researcher edits</text>
+<text x="1210" y="164.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">the feature list</text>
+<polygon points="1430,94.0 1508.0,150 1430,206.0 1352.0,150" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="1430" y="146.2" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">List</text>
+<text x="1430" y="163.7" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">confirmed?</text>
+<path d="M190.0,150 H238.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M422.0,150 H472.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M628.0,150 H678.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="639.8" y="140" width="26.4" height="20" fill="#fff" rx="3"/><text x="653.0" y="154.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No</text>
+<path d="M862.0,150 H898.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1082.0,150 H1118.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1302.0,150 H1352.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1430,94.0 V70 H1210 V117.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1263.6" y="60" width="112.8" height="20" fill="#fff" rx="3"/><text x="1320.0" y="74.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No: edit again</text>
+<path d="M1430,206.0 V337.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1413.2" y="226.0" width="33.6" height="20" fill="#fff" rx="3"/><text x="1430" y="240.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<path d="M550,206.0 V255 H1430" fill="none" stroke="#2b2b3a" stroke-width="1.6"/>
+<rect x="533.2" y="218.0" width="33.6" height="20" fill="#fff" rx="3"/><text x="550" y="232.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<circle cx="1430" cy="255" r="3.5" fill="#2b2b3a"/>
+<rect x="1338.0" y="337.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="1430" y="365.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Feature list ready</text>
+<text x="1430" y="384.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">(component/shape/style)</text>
+<rect x="1118.0" y="337.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="1210" y="365.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Upload student</text>
+<text x="1210" y="384.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">sketch</text>
+<rect x="898.0" y="337.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="990" y="365.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Black out names,</text>
+<text x="990" y="384.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">IDs, signatures</text>
+<polygon points="770,314.0 848.0,370 770,426.0 692.0,370" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="770" y="366.1" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">Whole image</text>
+<text x="770" y="383.6" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">checked?</text>
+<rect x="458.0" y="337.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="550" y="365.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Save clean copy</text>
+<text x="550" y="384.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">(no metadata)</text>
+<polygon points="330,314.0 408.0,370 330,426.0 252.0,370" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="330" y="366.1" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">Passes</text>
+<text x="330" y="383.6" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">privacy gate?</text>
+<path d="M1338.0,370 H1302.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1118.0,370 H1082.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M898.0,370 H848.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M692.0,370 H642.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="650.2" y="360" width="33.6" height="20" fill="#fff" rx="3"/><text x="667.0" y="374.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<path d="M458.0,370 H408.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M770,426.0 V465" fill="none" stroke="#2b2b3a" stroke-width="1.6"/>
+<rect x="756.8" y="432.0" width="26.4" height="20" fill="#fff" rx="3"/><text x="770" y="446.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No</text>
+<path d="M330,426.0 V465 H990 V403.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="316.8" y="432.0" width="26.4" height="20" fill="#fff" rx="3"/><text x="330" y="446.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No</text>
+<rect x="454.0" y="455" width="192.0" height="20" fill="#fff" rx="3"/><text x="550.0" y="469.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">changed or not anonymized</text>
+<path d="M252.0,370 H110 V567.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="164.2" y="360" width="33.6" height="20" fill="#fff" rx="3"/><text x="181.0" y="374.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<rect x="18.0" y="567.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="110" y="595.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Send to GPT-4o,</text>
+<text x="110" y="614.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Claude and Grok</text>
+<polygon points="330,544.0 408.0,600 330,656.0 252.0,600" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="330" y="596.1" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">Valid</text>
+<text x="330" y="613.6" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">answer?</text>
+<rect x="458.0" y="567.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="550" y="595.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Code features: absent</text>
+<text x="550" y="614.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">/ modified / copied</text>
+<rect x="678.0" y="567.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="770" y="595.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Count fixed</text>
+<text x="770" y="614.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">features</text>
+<polygon points="990,544.0 1068.0,600 990,656.0 912.0,600" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="990" y="596.1" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">Human ratings</text>
+<text x="990" y="613.6" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">available?</text>
+<rect x="1118.0" y="567.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="1210" y="595.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Compare models</text>
+<text x="1210" y="614.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">with human rater</text>
+<polygon points="1430,544.0 1508.0,600 1430,656.0 1352.0,600" fill="#7db4ff" stroke="#2a6fd6" stroke-width="1.5"/>
+<text x="1430" y="596.1" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">≥ 3 sketches</text>
+<text x="1430" y="613.6" font-size="14" font-weight="500" fill="#1f1d3d" text-anchor="middle">evaluated?</text>
+<path d="M202.0,600 H252.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M408.0,600 H458.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="416.2" y="590" width="33.6" height="20" fill="#fff" rx="3"/><text x="433.0" y="604.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<path d="M642.0,600 H678.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M862.0,600 H912.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1068.0,600 H1118.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1076.2" y="590" width="33.6" height="20" fill="#fff" rx="3"/><text x="1093.0" y="604.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<path d="M1302.0,600 H1352.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M990,544.0 V510 H1322.0 V597" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1086.8" y="500" width="26.4" height="20" fill="#fff" rx="3"/><text x="1100.0" y="514.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No</text>
+<path d="M1430,544.0 V490 H1210 V403.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1280.0" y="480" width="120.0" height="20" fill="#fff" rx="3"/><text x="1340.0" y="494.5" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No: next sketch</text>
+<rect x="238.0" y="767.0" width="184" height="66" rx="10" fill="#ffb3ad" stroke="#c2413a" stroke-width="1.5"/>
+<text x="330" y="795.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Record error and</text>
+<text x="330" y="814.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">raw answer</text>
+<path d="M330,656.0 V767.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="316.8" y="701.5" width="26.4" height="20" fill="#fff" rx="3"/><text x="330" y="716.0" font-size="12.5" fill="#2b2b3a" text-anchor="middle">No</text>
+<rect x="670.0" y="717.0" width="200" height="66" rx="10" fill="#c9f0d8" stroke="#12774a" stroke-width="1.5"/>
+<text x="770" y="745.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Human rater codes</text>
+<text x="770" y="764.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">the sketches (CSV / form)</text>
+<path d="M870,750 H990 V656.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1338.0" y="767.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="1430" y="795.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Study-level</text>
+<text x="1430" y="814.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">statistics</text>
+<rect x="1118.0" y="767.0" width="184" height="66" rx="10" fill="#a9a2ff" stroke="#5b4ce6" stroke-width="1.5"/>
+<text x="1210" y="795.9" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Export</text>
+<text x="1210" y="814.6" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">CSV / JSON</text>
+<rect x="910.0" y="771.0" width="160" height="58" rx="10" fill="#ffd83d" stroke="#a88a00" stroke-width="1.5"/>
+<text x="990" y="805.2" font-size="15" font-weight="500" fill="#1f1d3d" text-anchor="middle">Results</text>
+<path d="M1430,656.0 V767.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="1413.2" y="701.5" width="33.6" height="20" fill="#fff" rx="3"/><text x="1430" y="716.0" font-size="12.5" fill="#2b2b3a" text-anchor="middle">Yes</text>
+<path d="M1338.0,800 H1302.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1118.0,800 H1070.0" fill="none" stroke="#2b2b3a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="34" y="855" width="22" height="16" rx="3" fill="#ffd83d" stroke="#a88a00"/>
+<text x="64" y="868" font-size="13" fill="#4a5062">Start / end</text>
+<rect x="184" y="855" width="22" height="16" rx="3" fill="#a9a2ff" stroke="#5b4ce6"/>
+<text x="214" y="868" font-size="13" fill="#4a5062">Step</text>
+<rect x="334" y="855" width="22" height="16" rx="3" fill="#7db4ff" stroke="#2a6fd6"/>
+<text x="364" y="868" font-size="13" fill="#4a5062">Decision</text>
+<rect x="484" y="855" width="22" height="16" rx="3" fill="#c9f0d8" stroke="#12774a"/>
+<text x="514" y="868" font-size="13" fill="#4a5062">Human input</text>
+<rect x="634" y="855" width="22" height="16" rx="3" fill="#ffb3ad" stroke="#c2413a"/>
+<text x="664" y="868" font-size="13" fill="#4a5062">Error</text>
+<text x="1566" y="868" font-size="12" fill="#7b8193" text-anchor="end">Only anonymized sketches and the confirmed reference are sent to the model APIs.</text>
+</svg>

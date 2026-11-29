@@ -6,10 +6,12 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from statsmodels.stats.inter_rater import aggregate_raters, fleiss_kappa as sm_fleiss
+from statsmodels.stats.inter_rater import aggregate_raters, cohens_kappa as sm_cohen, fleiss_kappa as sm_fleiss
 
 import anonymize
 import coding
+import human
+import references
 import stats
 from conftest import ROOT
 
@@ -38,6 +40,16 @@ def test_fleiss_matches_statsmodels():
     ratings = rng.integers(0, 3, size=(20, 3))
     expected = sm_fleiss(aggregate_raters(ratings, n_cat=3)[0])
     assert stats.fleiss_kappa(ratings, 3) == pytest.approx(expected)
+
+
+def test_cohen_matches_statsmodels():
+    rng = np.random.default_rng(2)
+    ratings = rng.integers(0, 3, size=(40, 2))
+    table = np.zeros((3, 3))
+    for a, b in ratings:
+        table[a, b] += 1
+    assert stats.cohen_kappa(ratings, 3) == pytest.approx(sm_cohen(table).kappa)
+    assert stats.cohen_kappa(np.zeros((5, 2), int), 2) is None
 
 
 def test_fleiss_undefined_without_variation():
@@ -104,7 +116,8 @@ def test_inventory_csv_and_prompt(tmp_path):
     inventory = coding.load_inventory(path)
     assert [e["key"] for e in inventory][-1] == "body" and inventory[-1]["essential"]
     prompt = coding.features_prompt(inventory)
-    assert '"second_cup": {"status"' in prompt and "[common to most water bottles]" in prompt
+    assert '"second_cup": {"status"' in prompt and "[essential: every water bottle has this]" in prompt
+    assert inventory[0]["category"] == ""                      # optional column
     path.write_text("key,name,label,definition,essential\nBad Key,x,,y,2\n")
     with pytest.raises(ValueError):
         coding.load_inventory(path)
@@ -138,8 +151,12 @@ def client(workdir, monkeypatch):
     calls = []
 
     def fake(model):
-        def call(prompt, reference_b64, sketch_b64):
+        def call(prompt, images):
             calls.append(model)
+            if "List the features of the example" in prompt:
+                assert len(images) == 1
+                return coding.CallResult(json.dumps(DETECTED), 10, 5)
+            assert len(images) == 2
             if "four dimensions" in prompt:
                 answer = dimensions_answer(present=model != "grok", level="moderate")
             else:
@@ -247,12 +264,12 @@ def test_full_flow(client, workdir):
     csv_text = client.get("/api/export.csv").text
     lines = csv_text.strip().splitlines()
     assert len(lines) == 1 + 4 * 3
-    assert lines[0].startswith("sketch_id,model,model_id")
+    assert lines[0].startswith("reference_id,sketch_id,model,model_id")
     assert "copied" in lines[1]
 
 
 def test_failed_model_call_is_recorded_not_fatal(client, monkeypatch):
-    def broken(prompt, reference_b64, sketch_b64):
+    def broken(prompt, images):
         return coding.CallResult("I cannot help with that.")
     monkeypatch.setitem(coding.CALLERS, "grok", broken)
     entry = upload_and_anonymize(client)
@@ -263,4 +280,191 @@ def test_failed_model_call_is_recorded_not_fatal(client, monkeypatch):
     report = client.get("/api/agreement").json()
     assert report["dimensions"]["n_sketches"] == 0
     grok_row = client.get("/api/export.csv").text.strip().splitlines()[3]
-    assert grok_row.startswith(f"{entry['sketch_id']},grok,") and "dimensions:" in grok_row
+    assert grok_row.startswith(f"water_bottle,{entry['sketch_id']},grok,") and "dimensions:" in grok_row
+
+
+# ---------------------------------------------------------------- references
+
+DETECTED = {"product": "coffee mug", "features": [
+    {"name": "Handle loop", "label": "1", "category": "component", "essential": False,
+     "definition": "a C-shaped handle on the side"},
+    {"name": "Speckled glaze", "label": "", "category": "style", "essential": False,
+     "definition": "a speckled surface finish."},
+    {"name": "Cup body", "label": "", "category": "shape", "essential": True,
+     "definition": "a cylindrical vessel"}]}
+
+
+def test_inventory_validation_and_keys():
+    clean = coding.validate_inventory([{"name": "Handle loop", "definition": "x."},
+                                       {"name": "Handle loop", "definition": "y", "key": "other"}])
+    assert [e["key"] for e in clean] == ["handle_loop", "other"] and clean[0]["definition"] == "x"
+    for bad in ([], [{"name": "", "definition": "x"}], [{"name": "a", "definition": "x", "essential": True}],
+                [{"name": "a", "definition": "x", "category": "colour"}]):
+        with pytest.raises(ValueError):
+            coding.validate_inventory(bad)
+
+
+def test_feature_version_ignores_types_only():
+    inventory = [dict(e) for e in coding.DEFAULT_INVENTORY]
+    version = coding.features_prompt_version(inventory)
+    inventory[0]["category"] = "shape"
+    assert coding.features_prompt_version(inventory) == version
+    inventory[0]["definition"] = "something else"
+    assert coding.features_prompt_version(inventory) != version
+
+
+def test_new_reference_needs_confirmed_features(client, workdir):
+    assert client.get("/api/status").json()["reference"]["id"] == "water_bottle"
+    upload = {"file": ("mug.jpg", png_bytes(exif=True))}
+    assert client.post("/api/references", files=upload, data={"name": "Mug"}).status_code == 400
+    ref = client.post("/api/references", files=upload,
+                      data={"name": "Mug", "no_personal_data": "true"}).json()
+    assert ref["id"].startswith("mug_") and not ref["confirmed"]
+    image = Image.open(workdir / "references" / ref["id"] / "image.png")
+    assert not image.getexif()                                   # metadata stripped
+
+    sketch = upload_and_anonymize(client)["sketch_id"]
+    response = client.post(f"/api/evaluate/{sketch}")
+    assert response.status_code == 400 and "not confirmed" in response.json()["detail"]
+
+    proposal = client.post(f"/api/references/{ref['id']}/detect", json={"model": "claude"}).json()
+    assert proposal["product"] == "coffee mug" and len(proposal["inventory"]) == 3
+    assert client.get("/api/status").json()["reference"]["confirmed"] is False   # proposal only
+
+    body = {"product": "coffee mug", "inventory": proposal["inventory"], "confirmed_by": ""}
+    assert client.put(f"/api/references/{ref['id']}/features", json=body).status_code == 400
+    saved = client.put(f"/api/references/{ref['id']}/features", json=body | {"confirmed_by": "FK"}).json()
+    assert saved["confirmed"] and saved["problem"] is None
+
+    evaluation = client.post(f"/api/evaluate/{sketch}").json()
+    assert evaluation["reference_id"] == ref["id"] and evaluation["product"] == "coffee mug"
+    assert "every coffee mug has this" in coding.features_prompt(saved["inventory"], "coffee mug")
+    # evaluations are kept per reference
+    client.post("/api/references/water_bottle/activate")
+    assert client.get("/api/evaluations").json() == {}
+    client.post(f"/api/references/{ref['id']}/activate")
+    assert set(client.get("/api/evaluations").json()) == {sketch}
+
+
+def test_builtin_features_can_be_edited(client):
+    inventory = client.get("/api/status").json()["reference"]["inventory"]
+    inventory[4]["category"] = "style"
+    saved = client.put("/api/references/water_bottle/features",
+                       json={"product": "water bottle", "inventory": inventory, "confirmed_by": "FK"}).json()
+    assert saved["inventory"][4]["category"] == "style" and saved["source"] == "edited in the tool"
+
+
+# ---------------------------------------------------------------- human rater
+
+def human_csv(rows):
+    header = human.template_columns(coding.DEFAULT_INVENTORY)
+    lines = [",".join(header)] + [",".join(str(row.get(c, "")) for c in header) for row in rows]
+    return "\n".join(lines).encode()
+
+
+def test_human_import_validates_everything(client):
+    ids = [upload_and_anonymize(client, f"h{i}.png", png_bytes((i * 50, 9, 9)))["sketch_id"] for i in range(2)]
+    template = client.get("/api/human/template.csv").text.splitlines()
+    assert template[0].startswith("sketch_id,rater,fixation_count,straw") and len(template) == 3
+
+    good = {"sketch_id": ids[0], "rater": "R1", "straw": "copied", "lock": "absent", "handle": "absent",
+            "scale": "modified", "curve": "absent", "second_cup": "absent", "other_shape": "1",
+            "structural_fixation": "yes", "overall_fixation": "low"}
+    bad = good | {"sketch_id": ids[1], "lock": "maybe"}
+    response = client.post("/api/human/import", files={"file": ("r.csv", human_csv([good, bad]))})
+    assert response.status_code == 400 and "lock must be" in response.json()["detail"]
+    assert client.get("/api/human/ratings").json() == {}                 # all or nothing
+
+    unknown = good | {"sketch_id": "sketch_nope"}
+    assert client.post("/api/human/import", files={"file": ("r.csv", human_csv([unknown]))}).status_code == 400
+    blank = {"sketch_id": ids[1]}                                        # untouched template row
+    assert client.post("/api/human/import", files={"file": ("r.csv", human_csv([good, blank]))}).json() == {"imported": 1}
+    record = client.get("/api/human/ratings").json()[ids[0]]["R1"]
+    assert record["other"] == {"component": 0, "shape": 1, "style": 0}
+    assert record["dimensions"] == {"structural_fixation": True, "overall_fixation": "low"}
+    assert human.counts(record, coding.DEFAULT_INVENTORY)["total_fixed"] == 3
+
+    # entering the codes again replaces them
+    form = good | {"straw": "absent"}
+    assert client.post("/api/human/ratings", json=form).status_code == 200
+    assert client.get("/api/human/ratings").json()[ids[0]]["R1"]["features"]["straw"] == "absent"
+
+
+def test_models_vs_human_and_types(client):
+    ids = [upload_and_anonymize(client, f"s{i}.png", png_bytes((i * 40, 255, 255)))["sketch_id"]
+           for i in range(4)]
+    for sketch_id in ids:
+        client.post(f"/api/evaluate/{sketch_id}")
+    # the rater codes exactly what gpt4o says (straw copied, rest absent)
+    rows = [{"sketch_id": i, "rater": "R1", "straw": "copied", "lock": "absent", "handle": "absent",
+             "scale": "absent", "curve": "absent", "second_cup": "absent",
+             "structural_fixation": "yes"} for i in ids]
+    client.post("/api/human/import", files={"file": ("r.csv", human_csv(rows))})
+
+    report = client.get("/api/agreement").json()
+    r1 = report["human"]["R1"]
+    assert r1["n_sketches"] == 4
+    assert r1["models"]["gpt4o"]["features"]["agree_pct"] == 100
+    assert r1["models"]["claude"]["features"]["agree_pct"] == pytest.approx(100 * 20 / 24)
+    assert r1["models"]["gpt4o"]["count_mean_abs_diff"] == 0
+    assert r1["models"]["grok"]["dimensions"]["structural_fixation"]["agree_pct"] == 0
+    assert r1["all_four"]["n_sketches"] == 4
+
+    counts = {i: [e["models"][m]["features"]["counts"]["reused"] for m in stats.MODELS]
+              for i, e in client.get("/api/evaluations").json().items()}
+    aggregate = report["aggregate"]
+    assert set(aggregate["sketches"]) == set(ids)
+    same_pairs = [a == b for c in counts.values() for i, a in enumerate(c) for b in c[i + 1:]]
+    assert aggregate["all"]["models"]["agree_pct"] == pytest.approx(100 * np.mean(same_pairs))
+    assert aggregate["all"]["human"]["agree_pct"] == pytest.approx(
+        100 * np.mean([n == 1 for c in counts.values() for n in c]))      # the rater counted 1
+    assert aggregate["all"]["human"]["n_sketches"] == 4
+
+    types = report["types"]
+    assert [s["key"] for s in types["sources"]] == ["gpt4o", "claude", "grok", "R1"]
+    assert types["by_type"]["component"]["claude"]["mean"] == 2        # straw + lock
+    assert types["by_type"]["component"]["R1"]["mean"] == 1
+    assert types["by_type"]["shape"]["gpt4o"]["total"] == 0
+    assert types["by_feature"]["lock"]["claude"] == 100 and types["by_feature"]["lock"]["R1"] == 0
+
+    lines = client.get("/api/export.csv").text.strip().splitlines()
+    assert len(lines) == 1 + 4 * 3 + 4 and lines[-1].split(",")[2] == "human"
+
+
+
+def test_aggregate_agreement_is_the_share_of_equal_counts():
+    def evaluation(sketch_id, counts):
+        return {"sketch_id": sketch_id, "models": {m: {"features": {
+            "status": "success", "data": {}, "counts": {"reused": n}}}
+            for m, n in zip(stats.MODELS, counts)}}
+
+    evaluations = [evaluation("s1", [2, 2, 3]), evaluation("s2", [1, 1, 1])]
+    ratings = [{"sketch_id": "s1", "rater": "R", "reused": 2},
+               {"sketch_id": "s2", "rater": "R", "reused": 4}]
+    result = stats.aggregate_agreement(evaluations, ratings, lambda r: {"reused": r["reused"]})
+    assert result["models"]["agree_pct"] == pytest.approx(100 * (1 + 3) / 6)   # s1: 1 of 3 pairs, s2: 3 of 3
+    assert result["human"]["agree_pct"] == pytest.approx(100 * 2 / 6)          # s1: 2 of 3 models, s2: none
+    assert result["human"]["n_sketches"] == 2
+
+
+def test_count_only_human_rating(client):
+    ids = [upload_and_anonymize(client, f"c{i}.png", png_bytes((i * 60, 30, 30)))["sketch_id"]
+           for i in range(3)]
+    for sketch_id in ids:
+        client.post(f"/api/evaluate/{sketch_id}")
+    csv_text = "sketch_id,rater,fixation_count\n" + "\n".join(f"{i},S,1" for i in ids)
+    response = client.post("/api/human/import", files={"file": ("s.csv", csv_text.encode())})
+    assert response.status_code == 200, response.text
+    record = client.get("/api/human/ratings").json()[ids[0]]["S"]
+    assert record["fixation_count"] == 1 and record["features"] == {}
+
+    bad = "sketch_id,rater,fixation_count\n" + f"{ids[0]},S,9"
+    assert client.post("/api/human/import", files={"file": ("b.csv", bad.encode())}).status_code == 400
+
+    report = client.get("/api/agreement").json()
+    assert report["aggregate"]["all"]["human"]["n_sketches"] == 3
+    assert report["human"]["S"]["models"]["gpt4o"]["count_mean_abs_diff"] == 0
+    assert report["human"]["S"]["models"]["gpt4o"]["features"]["n"] == 0     # no feature codes
+    assert all(s["key"] != "S" or s["n_sketches"] == 0 for s in report["types"]["sources"])
+    lines = client.get("/api/export.csv").text.strip().splitlines()
+    assert lines[-1].split(",")[2] == "human"

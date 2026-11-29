@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5062"/>
+    </marker>
+    <style>
+      .stage { fill: #ffffff; stroke: #e4e6ef; stroke-width: 1.5; }
+      .step { fill: #f2f3f8; stroke: none; }
+      .key { fill: #eeecfd; stroke: #5b4ce6; stroke-width: 1.2; }
+      .gate { fill: #fdebe1; stroke: #9a3412; stroke-width: 1.2; }
+      .title { font-size: 17px; font-weight: 700; fill: #171a23; }
+      .num { font-size: 13px; font-weight: 700; fill: #ffffff; }
+      .t { font-size: 13px; fill: #171a23; }
+      .b { font-size: 13px; fill: #171a23; font-weight: 700; }
+      .m { font-size: 12px; fill: #4a5062; }
+      .s { font-size: 11px; fill: #7b8193; }
+      .flow { stroke: #4a5062; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .lbl { font-size: 11px; fill: #4a5062; font-style: italic; }
+    </style>
+  </defs>
+
+  <rect width="1500" height="900" fill="#f6f7fb"/>
+  <text x="40" y="44" font-size="24" font-weight="700" fill="#171a23">Design Fixation Analyzer: workflow</text>
+  <text x="40" y="68" class="m">One local web page. Only anonymized sketches and the confirmed reference are sent to the model APIs; originals never leave the computer.</text>
+
+  <!-- ① Reference design -->
+  <rect class="stage" x="40" y="92" width="370" height="372" rx="14"/>
+  <circle cx="66" cy="120" r="13" fill="#5b4ce6"/><text x="66" y="125" class="num" text-anchor="middle">1</text>
+  <text x="88" y="126" class="title">Reference design</text>
+  <rect class="step" x="58" y="146" width="334" height="52" rx="8"/>
+  <text x="72" y="168" class="b">Built-in water bottle</text>
+  <text x="72" y="186" class="m">6 annotated features (straw, lock, handle, …)</text>
+  <text x="225" y="216" class="s" text-anchor="middle">or</text>
+  <rect class="step" x="58" y="226" width="334" height="52" rx="8"/>
+  <text x="72" y="248" class="b">Upload any reference image</text>
+  <text x="72" y="266" class="m">metadata removed · "no personal data" confirmed</text>
+  <path class="flow" d="M225,278 L225,292"/>
+  <rect class="step" x="58" y="294" width="334" height="52" rx="8"/>
+  <text x="72" y="316" class="b">AI proposes the features (one model)</text>
+  <text x="72" y="334" class="m">name · label · type · essential? · definition</text>
+  <path class="flow" d="M225,346 L225,360"/>
+  <rect class="key" x="58" y="362" width="334" height="84" rx="8"/>
+  <text x="72" y="384" class="b">Researcher edits and confirms the list</text>
+  <text x="72" y="402" class="m">= the coding scheme. Types: component / shape / style.</text>
+  <text x="72" y="420" class="m">Essential features are coded, never counted.</text>
+  <text x="72" y="437" class="s">Evaluation is blocked until the list is confirmed.</text>
+
+  <!-- ② Student sketch -->
+  <rect class="stage" x="40" y="490" width="370" height="370" rx="14"/>
+  <circle cx="66" cy="518" r="13" fill="#5b4ce6"/><text x="66" y="523" class="num" text-anchor="middle">2</text>
+  <text x="88" y="524" class="title">Student sketch</text>
+  <rect class="step" x="58" y="544" width="334" height="52" rx="8"/>
+  <text x="72" y="566" class="b">Drop the scan</text>
+  <text x="72" y="584" class="m">original kept locally in private/raw/</text>
+  <path class="flow" d="M225,596 L225,610"/>
+  <rect class="step" x="58" y="612" width="334" height="68" rx="8"/>
+  <text x="72" y="634" class="b">Black out identifying marks</text>
+  <text x="72" y="652" class="m">names, student numbers, signatures, faces;</text>
+  <text x="72" y="669" class="m">tick "checked the whole image" + initials</text>
+  <path class="flow" d="M225,680 L225,694"/>
+  <rect class="step" x="58" y="696" width="334" height="68" rx="8"/>
+  <text x="72" y="718" class="b">Clean copy  stimuli/sketch_xxxxxx.png</text>
+  <text x="72" y="736" class="m">random id · no metadata · ≤ 2048 px ·</text>
+  <text x="72" y="753" class="m">SHA-256 recorded in the manifest</text>
+  <path class="flow" d="M225,764 L225,778"/>
+  <rect class="gate" x="58" y="780" width="334" height="62" rx="8"/>
+  <text x="72" y="802" class="b" fill="#7a2e0e">Privacy gate</text>
+  <text x="72" y="820" class="m">only sketches in the manifest, unchanged</text>
+  <text x="72" y="836" class="m">since anonymization, can be sent</text>
+
+  <!-- ③ Three-model coding -->
+  <rect class="stage" x="470" y="92" width="480" height="500" rx="14"/>
+  <circle cx="496" cy="120" r="13" fill="#5b4ce6"/><text x="496" y="125" class="num" text-anchor="middle">3</text>
+  <text x="518" y="126" class="title">Three-model coding</text>
+  <text x="488" y="152" class="m">Reference image + sketch → each model, two prompts, six calls in parallel</text>
+  <g>
+    <rect x="488" y="166" width="140" height="40" rx="20" fill="#2a78d6"/><text x="558" y="191" class="b" fill="#fff" text-anchor="middle">GPT-4o</text>
+    <rect x="640" y="166" width="140" height="40" rx="20" fill="#eb6834"/><text x="710" y="191" class="b" fill="#fff" text-anchor="middle">Claude</text>
+    <rect x="792" y="166" width="140" height="40" rx="20" fill="#1baf7a"/><text x="862" y="191" class="b" fill="#fff" text-anchor="middle">Grok</text>
+  </g>
+  <rect class="step" x="488" y="222" width="444" height="88" rx="8"/>
+  <text x="502" y="244" class="b">Prompt A: fixation dimensions (pilot study, unchanged)</text>
+  <text x="502" y="263" class="m">structural · functional · surface fixation: yes / no</text>
+  <text x="502" y="281" class="m">overall level: none / low / moderate / high</text>
+  <text x="502" y="299" class="s">one-sentence justification each</text>
+  <rect class="step" x="488" y="322" width="444" height="106" rx="8"/>
+  <text x="502" y="344" class="b">Prompt B: feature coding</text>
+  <text x="502" y="363" class="m">every reference feature: absent / modified / copied + evidence</text>
+  <text x="502" y="381" class="m">other reused elements of the example, with their type</text>
+  <text x="502" y="399" class="m">"relied on handwritten notes" flag</text>
+  <text x="502" y="417" class="s">the model never gives a count itself</text>
+  <path class="flow" d="M710,428 L710,444"/>
+  <rect class="key" x="488" y="446" width="444" height="126" rx="8"/>
+  <text x="502" y="468" class="b">Answers validated (fixed JSON), then the tool counts</text>
+  <text x="502" y="487" class="m">features reused: 0 … n counted features</text>
+  <text x="502" y="505" class="m">fixed features in total = reused + other reused elements</text>
+  <text x="502" y="523" class="m">fixated = at least one fixed feature</text>
+  <text x="502" y="541" class="m">strict counts (copied only) stored as well</text>
+  <text x="502" y="561" class="s">invalid answers are recorded as errors, API errors retried</text>
+
+  <!-- ④ Human rater -->
+  <rect class="stage" x="470" y="622" width="480" height="238" rx="14"/>
+  <circle cx="496" cy="650" r="13" fill="#5b4ce6"/><text x="496" y="655" class="num" text-anchor="middle">4</text>
+  <text x="518" y="656" class="title">Human rater</text>
+  <rect class="step" x="488" y="674" width="444" height="88" rx="8"/>
+  <text x="502" y="696" class="b">Codes the same anonymized sketches, blind to the models</text>
+  <text x="502" y="715" class="m">every feature absent / modified / copied</text>
+  <text x="502" y="733" class="m">other reused elements by type · dimensions (optional)</text>
+  <text x="502" y="751" class="s">same counting rules as the models</text>
+  <rect class="step" x="488" y="774" width="214" height="68" rx="8"/>
+  <text x="502" y="796" class="b">CSV template</text>
+  <text x="502" y="814" class="m">download → fill in →</text>
+  <text x="502" y="831" class="m">import (all or nothing)</text>
+  <rect class="step" x="718" y="774" width="214" height="68" rx="8"/>
+  <text x="732" y="796" class="b">Entry form</text>
+  <text x="732" y="814" class="m">per sketch, from the</text>
+  <text x="732" y="831" class="m">rater's coding sheet</text>
+
+  <!-- ⑤ Results -->
+  <rect class="stage" x="1010" y="92" width="450" height="768" rx="14"/>
+  <circle cx="1036" cy="120" r="13" fill="#5b4ce6"/><text x="1036" y="125" class="num" text-anchor="middle">5</text>
+  <text x="1058" y="126" class="title">Results</text>
+  <text x="1028" y="156" class="s" letter-spacing=".06em">PER SKETCH</text>
+  <rect class="step" x="1028" y="166" width="414" height="70" rx="8"/>
+  <text x="1042" y="188" class="b">Three model cards</text>
+  <text x="1042" y="206" class="m">dimension codes · feature codes · "4 of 6 features</text>
+  <text x="1042" y="223" class="m">reused" · fixated? · evidence and raw answers</text>
+  <rect class="step" x="1028" y="246" width="414" height="70" rx="8"/>
+  <text x="1042" y="268" class="b">Human rater vs models</text>
+  <text x="1042" y="286" class="m">feature by feature, ✓ / ✗ against the human code,</text>
+  <text x="1042" y="303" class="m">codes that agree and features reused per tool</text>
+
+  <text x="1028" y="346" class="s" letter-spacing=".06em">STUDY LEVEL (ALL SKETCHES OF THE REFERENCE)</text>
+  <rect class="step" x="1028" y="356" width="414" height="88" rx="8"/>
+  <text x="1042" y="378" class="b">Agreement between the models</text>
+  <text x="1042" y="396" class="m">Fleiss' κ (dimensions, feature codes, per feature)</text>
+  <text x="1042" y="414" class="m">Krippendorff's α (ordinal codes, interval counts)</text>
+  <text x="1042" y="432" class="s">95% bootstrap CI, 2,000 resamples of sketches</text>
+  <rect class="step" x="1028" y="454" width="414" height="88" rx="8"/>
+  <text x="1042" y="476" class="b">Models vs human rater</text>
+  <text x="1042" y="494" class="m">Cohen's κ per model: feature codes, fixated yes/no,</text>
+  <text x="1042" y="512" class="m">dimensions · α and mean |Δ| on counts</text>
+  <text x="1042" y="530" class="m">Fleiss' κ of all four raters</text>
+  <rect class="step" x="1028" y="552" width="414" height="70" rx="8"/>
+  <text x="1042" y="574" class="b">Types of fixed features per tool</text>
+  <text x="1042" y="592" class="m">component / shape / style for each model and rater;</text>
+  <text x="1042" y="609" class="m">how often each feature was coded fixed</text>
+  <rect class="step" x="1028" y="632" width="414" height="70" rx="8"/>
+  <text x="1042" y="654" class="b">Fixation Score per tool</text>
+  <text x="1042" y="672" class="m">fixated sketches ÷ all sketches × 100</text>
+  <text x="1042" y="689" class="s">(Mahmud et al., NordDesign 2026)</text>
+  <rect class="key" x="1028" y="722" width="414" height="118" rx="8"/>
+  <text x="1042" y="744" class="b">Stored and exported</text>
+  <text x="1042" y="763" class="m">results/evaluations.json: every run, prompt versions,</text>
+  <text x="1042" y="781" class="m">model ids, raw answers, hashes of the images</text>
+  <text x="1042" y="799" class="m">CSV: one row per sketch × model / rater</text>
+  <text x="1042" y="817" class="m">JSON: full history</text>
+  <text x="1042" y="833" class="s">results/, references/, private/ and sketches are not in git</text>
+
+  <!-- flows -->
+  <path class="flow" d="M410,300 C440,300 440,260 486,260"/>
+  <text x="414" y="236" class="lbl">image +</text>
+  <text x="414" y="250" class="lbl">feature list</text>
+  <path class="flow" d="M392,812 L440,812 L440,400 L486,400"/>
+  <path class="flow" d="M440,812 L468,812"/>
+  <circle cx="440" cy="812" r="3.5" fill="#4a5062"/>
+  <text x="452" y="640" class="lbl" transform="rotate(-90 452 640)">anonymized sketch</text>
+  <path class="flow" d="M950,330 L1026,330"/>
+  <text x="958" y="320" class="lbl">model codes</text>
+  <path class="flow" d="M950,740 C990,740 990,500 1026,500"/>
+  <text x="958" y="760" class="lbl">human codes</text>
+</svg>

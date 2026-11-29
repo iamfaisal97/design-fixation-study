@@ -7,13 +7,20 @@ Design fixation is the tendency to carry features of an example design over
 into new ideas. Measuring it usually takes trained human coders who compare
 every sketch with the example. This tool gives the same task to three
 multimodal models (GPT-4o, Claude and Grok), records their answers in a
-structured form, and reports how closely the models agree.
+structured form, and reports how closely the models agree with each other
+and with a human rater.
 
-The study material is a water-bottle redesign task: participants saw an
-annotated reference bottle (`stimuli/example.png`) and then sketched their
-own designs.
+The built-in study material is a water-bottle redesign task: participants
+saw an annotated reference bottle (`stimuli/example.png`) and then sketched
+their own designs. Any other reference design can be added; a model proposes
+its features and a researcher confirms them.
 
-![Reference design](stimuli/example.png)
+![Workflow](docs/workflow.png)
+
+Vector version: [`docs/workflow.svg`](docs/workflow.svg) (regenerate with
+`python3 docs/make_workflow.py docs/workflow.svg`). A detailed version that
+lists what happens inside each step is in
+[`docs/workflow_detailed.png`](docs/workflow_detailed.png).
 
 ---
 
@@ -23,6 +30,8 @@ own designs.
 - [Quick start](#quick-start)
 - [Workflow](#workflow)
 - [How sketches are coded](#how-sketches-are-coded)
+- [Reference designs](#reference-designs)
+- [Human rater](#human-rater)
 - [Privacy and anonymization](#privacy-and-anonymization)
 - [Statistics](#statistics)
 - [Results and export](#results-and-export)
@@ -44,9 +53,14 @@ own designs.
     (yes/no) and an overall level;
   - *feature counting*: each feature of the reference design marked absent,
     modified or copied, giving a **count** of reused features per sketch.
+- **Works with any reference design.** One model proposes the features of a
+  new reference image; you edit and confirm the list before it is used.
 - **Shows the answers side by side**, with each model's evidence for every
-  decision.
-- **Measures agreement** between the models across all coded sketches.
+  decision, and compares them feature by feature with the human rater.
+- **Measures agreement** between the models, and between each model and
+  the human rater, across all coded sketches.
+- **Breaks fixed features down by type** (component, shape, style) for each
+  tool: each model and the human rater.
 - **Exports** the results as CSV or JSON.
 
 Everything runs on your own machine; the server only accepts connections
@@ -63,7 +77,7 @@ for OpenAI, Anthropic and xAI.
 git clone https://github.com/iamfaisal97/design-fixation-study.git
 cd design-fixation-study
 uv sync
-cp .env.example .env          # add your three API keys
+cp .env.example .env          # first time only, then add your three API keys
 uv run python main.py
 ```
 
@@ -74,6 +88,11 @@ Open **http://localhost:8000**.
 ## Workflow
 
 The whole tool is a single page.
+
+**0. Choose the reference design.** The *Reference design* list starts with
+the built-in water bottle. *+ New* uploads another image (see
+[Reference designs](#reference-designs)). Results are kept per reference;
+switching shows that reference's sketches, results and statistics.
 
 **1. Add a sketch.** Drop a scanned sketch (PNG, JPG or WEBP) onto the
 *Student sketch* area, or pick an already anonymized sketch from the list.
@@ -101,11 +120,19 @@ the cards lists every justification and the raw model responses. If a call
 fails or a model returns an invalid answer, the card shows the error and the
 raw response is kept.
 
-**5. Check agreement.** The *Study-level agreement* panel at the bottom
-summarizes all evaluated sketches (see [Statistics](#statistics)).
+**5. Compare with the human rater.** Under the three cards, *Human rater vs
+models* puts the rater's code for every feature next to each model's code,
+marked ✓ (same) or ✗ (different). See [Human rater](#human-rater).
+Below it, *Average agreement* gives how often the three models agree with
+each other, and how often they agree with the human, on the fixation count,
+for this sketch and for all evaluated sketches (see [Statistics](#statistics)).
 
-**6. Export.** *Export results* downloads a CSV (one row per sketch and
-model) or the full JSON.
+**6. Check agreement.** The *Study-level agreement* panel at the bottom
+summarizes all evaluated sketches of the reference (see
+[Statistics](#statistics)).
+
+**7. Export.** *Export results* downloads a CSV (one row per sketch and
+model or rater) or the full JSON.
 
 ---
 
@@ -162,33 +189,89 @@ includes the strict counts as well (`strict_reused`, `strict_total_fixed`),
 which count *copied* features only, so either rule can be applied without
 re-running the models.
 
-### The reference features
+---
 
-By default the six features annotated on the reference image are counted:
+## Reference designs
 
-| # | Feature | Definition |
-|---|---|---|
-| 1 | Straw | a drinking straw or spout protruding from the lid for sipping |
-| 2 | Lock | a latch, clip or locking mechanism securing the lid or spout |
-| 3 | Handle | a carrying handle, loop or strap attached to the bottle or lid |
-| 4 | Scale | volume or intake markings on the bottle body |
-| 5 | Curve | the waisted or indented grip contour of the bottle body |
-| 6 | Second Cup | a flip-open cap or lid that serves as a secondary cup or cover |
+The features that are counted belong to the reference design. Each feature
+has a name, an optional label (the number on the image), a **type**
+(*component*, *shape* or *style*, the kinds of fixed features in Mahmud et
+al., 2026), an *essential* flag, and a one-sentence definition.
 
-To change the list, copy `stimuli/reference_inventory.example.csv` to
-`stimuli/reference_inventory.csv` and edit it:
+**Built-in water bottle.** The six features annotated on the image:
 
-| Column | Meaning |
-|---|---|
-| `key` | identifier used in the JSON (lowercase, e.g. `straw`) |
-| `name` | display name |
-| `label` | number on the reference image, or blank |
-| `definition` | what counts as this feature, one sentence |
-| `essential` | `1` if every bottle has it (coded but not counted), else `0` |
+| # | Feature | Type | Definition |
+|---|---|---|---|
+| 1 | Straw | component | a drinking straw or spout protruding from the lid for sipping |
+| 2 | Lock | component | a latch, clip or locking mechanism securing the lid or spout |
+| 3 | Handle | component | a carrying handle, loop or strap attached to the bottle or lid |
+| 4 | Scale | style | volume or intake markings on the bottle body |
+| 5 | Curve | shape | the waisted or indented grip contour of the bottle body |
+| 6 | Second Cup | component | a flip-open cap or lid that serves as a secondary cup or cover |
 
-The feature list is part of the prompt version recorded with every
-evaluation. Sketches coded with an older list are left out of the agreement
-statistics until they are re-run.
+The types are a proposal to be confirmed by the research team. *Edit
+features* changes the list; edits are saved in
+`references/water_bottle/features.json`. (A
+`stimuli/reference_inventory.csv` in the format of
+`reference_inventory.example.csv`, with an optional `category` column, still
+works as the starting list.)
+
+**New reference.** *+ New* asks for a name and an image and for confirmation
+that the image shows no personal data, since it is sent to the model APIs.
+The tool stores a copy without metadata in `references/<id>/image.png`, then:
+
+1. **AI proposes the features.** One model (chosen in the editor) lists the
+   features of the image: labelled features first, in label order, then
+   other distinctive components, shapes and styles, and the essential
+   elements every product of the kind has. The proposal and the raw answer
+   are stored for provenance.
+2. **You edit and confirm.** The list is the coding scheme, so every row
+   should be checked: rename, retype, mark essential, rewrite definitions,
+   delete or add rows. *Confirm feature list* (with your initials) makes it
+   usable.
+
+Sketches cannot be evaluated against a reference whose list is not
+confirmed. *Essential* features are coded but never counted.
+
+**Versions.** The feature prompt and its version
+(`features-v2+<hash>`) are computed from the product name and the names,
+labels and definitions of the features. Changing any of these starts a new
+coding scheme: earlier results are kept but left out of the statistics until
+the sketches are re-run. Changing only the types does not.
+
+---
+
+## Human rater
+
+The human rater codes each anonymized sketch the same way the models do,
+**without seeing the model results**:
+
+- every feature of the reference: *absent*, *modified* or *copied*;
+- the number of *other* elements of the example the sketch reuses, by type
+  (`other_component`, `other_shape`, `other_style`);
+- optionally the pilot dimensions (`structural_fixation`,
+  `functional_fixation`, `surface_fixation`: yes/no; `overall_fixation`:
+  none/low/moderate/high).
+
+If the rater gave only a total per sketch, fill just `fixation_count` (how
+many of the counted reference features the sketch reuses) and leave the
+feature columns empty. Such a rating is compared on the count only; it does
+not enter the per-feature statistics or the feature types.
+
+Two ways to enter codes:
+
+- **CSV.** *Export results ▾ → Download blank template* gives a CSV with one
+  row per anonymized sketch and a column per feature of the active
+  reference. Fill in the `rater` column and the codes, one row per sketch and
+  rater, and import it with *Import ratings (CSV)*. Rows left empty are
+  skipped. The import is all or nothing: if any row has a problem, nothing
+  is imported and the problems are listed.
+- **Form.** *Enter codes* under a sketch, for example to copy a paper coding
+  sheet.
+
+Codes are stored in `results/human_ratings.json` with the reference and the
+feature-list version. Entering a rater's codes for a sketch again replaces
+them. The rater's counts follow the same rules as the models'.
 
 ---
 
@@ -247,6 +330,39 @@ sketch and treats the three models as raters. All computations are in
 - per model, the mean number of features reused, the mean number of fixed
   features and the Fixation Score.
 
+**Models vs human rater** (for each rater)
+
+- Cohen's κ between each model and the rater on the feature codes (pooled
+  over sketches × features, bootstrap CI over sketches) and the percentage
+  of codes that agree;
+- Cohen's κ on *fixated* yes/no per sketch;
+- Krippendorff's α (interval) and mean absolute difference on the number of
+  features reused;
+- Cohen's κ on each dimension the rater coded;
+- Fleiss' κ of all four raters (three models and the human) on the feature
+  codes.
+
+**Average agreement** (the table under each sketch)
+
+Two figures, for the selected sketch and for all sketches, both on the
+fixation count (how many of the counted reference features a sketch reuses):
+
+- *between the three models*: the share of model pairs that give the same count;
+- *between the models and the human*: the share of (human, model) pairs that
+  give the same count.
+
+**Types of fixed features per tool**
+
+For each model and each rater: the mean number of fixed features per sketch
+of each type (component, shape, style) and the percentage of sketches with
+at least one, counting reference features and other reused elements; and
+for each reference feature, the percentage of sketches in which it was coded
+fixed.
+
+The panel stays empty until at least 3 sketches have been evaluated with the
+reference's current feature list (`MIN_SKETCHES` in `stats.py`); statistics
+over one or two sketches are not interpretable.
+
 κ is shown as *undefined* when all ratings are identical. Interpretation
 labels follow Landis and Koch (1977) and are descriptive only.
 
@@ -258,7 +374,7 @@ Every evaluation is appended to `results/evaluations.json`. Re-running a
 sketch adds a new entry; the page, statistics and CSV use the latest one.
 Each entry stores:
 
-- sketch id and SHA-256 of the sketch and reference images;
+- sketch id, reference id and SHA-256 of the sketch and reference images;
 - start and finish time;
 - model ids, temperature, token limit and prompt versions;
 - the feature list used;
@@ -266,9 +382,11 @@ Each entry stores:
   message, attempts, latency and token counts;
 - the computed feature counts.
 
-**CSV export** (`/api/export.csv`): one row per sketch and model with the
-dimension codes, the overall level, every feature code, other reused
-elements, the lenient and strict counts, and any errors.
+**CSV export** (`/api/export.csv`): for the active reference, one row per
+sketch and model with the dimension codes, the overall level, every feature
+code, other reused elements, the lenient and strict counts and any errors,
+followed by one row per sketch and human rater (`model` = `human`,
+`model_id` = the rater).
 
 **JSON export** (`/api/export.json`): every evaluation, including the raw
 responses.
@@ -312,13 +430,18 @@ models.
 
 ```
 main.py          web server: page, anonymization, evaluation, agreement, export
-coding.py        prompts, reference features, model calls, answer checks, counts
+coding.py        prompts, feature detection, model calls, answer checks, counts
+references.py    reference designs and their confirmed feature lists
+human.py         human ratings: template, import, validation, counts
 anonymize.py     redaction, metadata removal, manifest and sending check
-stats.py         Fleiss' kappa, Krippendorff's alpha, bootstrap, study summary
+stats.py         Fleiss' and Cohen's kappa, Krippendorff's alpha, bootstrap,
+                 models vs human, feature types per tool
 analyze.py       analysis of the pilot-study results
 static/          index.html, app.js, app.css (plain HTML/JS, no build step)
 tests/           automated tests (fake model answers, no API calls)
-stimuli/         reference image and feature list; sketches (not in git)
+docs/            workflow diagram (SVG and PNG)
+stimuli/         built-in reference image; sketches (not in git)
+references/      uploaded reference designs and feature lists (not in git)
 private/         original scans and id map (not in git)
 results/         evaluations and analysis outputs (not in git)
 ```
@@ -328,13 +451,20 @@ results/         evaluations and analysis outputs (not in git)
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/` | the page |
-| GET | `/api/status` | models, API-key status, reference features |
+| GET | `/api/status` | models, API-key status, active reference and its features |
+| POST | `/api/references` | upload a new reference image |
+| POST | `/api/references/{id}/activate` | switch the active reference |
+| POST | `/api/references/{id}/detect` | let a model propose the features |
+| PUT | `/api/references/{id}/features` | save the confirmed feature list |
 | GET | `/api/sketches` | anonymized sketches and files not yet anonymized |
 | POST | `/api/upload` | store an original scan in `private/raw/` |
 | POST | `/api/anonymize` | save the anonymized copy |
 | POST | `/api/evaluate/{sketch_id}` | code one sketch with all models |
 | GET | `/api/evaluations` | latest evaluation per sketch |
-| GET | `/api/agreement` | study-level statistics |
+| GET | `/api/agreement` | study-level statistics, models vs human, feature types |
+| GET | `/api/human/template.csv` | blank human-rating template |
+| POST | `/api/human/import` | import human ratings (CSV) |
+| GET, POST | `/api/human/ratings` | human ratings of the active reference; save one |
 | GET | `/api/export.csv`, `/api/export.json` | downloads |
 
 ---
@@ -348,16 +478,21 @@ uv run pytest
 The tests replace the model calls with fake answers, so they need no API
 keys and send nothing. They cover the statistics (checked against published
 values and statsmodels), answer validation, counting, anonymization and
-metadata removal, the sending check, and the full upload → anonymize →
-evaluate → agreement → export flow.
+metadata removal, the sending check, new references and feature
+confirmation, human-rating import and validation, models-vs-human agreement,
+feature types, and the full upload → anonymize → evaluate → agreement →
+export flow.
 
 ---
 
 ## Limitations
 
 - **Agreement is not accuracy.** The models can agree with each other and
-  still be wrong. Claims about validity need comparison with expert human
-  coding.
+  still be wrong. Agreement with one human rater is a first check, not a
+  gold standard; two independent raters give a stronger reference.
+- **The feature list shapes the results.** A model proposes it, but it is the
+  researcher's coding scheme and must be checked; different models propose
+  different extra features.
 - **Small samples give wide intervals.** With few sketches, treat the
   statistics as exploratory.
 - **Models change.** Provider updates can change behaviour even under the

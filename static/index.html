@@ -19,8 +19,11 @@
         <div class="menu">
             <button class="secondary" onclick="this.parentElement.classList.toggle('open')">Export results ▾</button>
             <div class="menu-items">
-                <a href="/api/export.csv">CSV (one row per sketch × model)</a>
+                <a href="/api/export.csv">CSV (one row per sketch × model / rater)</a>
                 <a href="/api/export.json">JSON (every evaluation, with raw answers)</a>
+                <div class="menu-sep">Human ratings</div>
+                <a href="/api/human/template.csv">Download blank template (CSV)</a>
+                <a href="#" onclick="event.preventDefault(); $('#humanFile').click()">Import ratings (CSV)…</a>
             </div>
         </div>
     </div>
@@ -38,10 +41,18 @@
             <p class="muted small">The reference design and an anonymized student sketch.</p>
 
             <h3>1. Reference design</h3>
-            <figure class="thumb"><img src="/images/reference.png" alt="Reference design" data-zoom></figure>
-            <details class="small"><summary id="inventorySummary">Counted features</summary>
-                <ol id="inventoryList" class="inventory"></ol>
-                <p class="muted" id="inventorySource"></p></details>
+            <div class="row small" style="margin-top:0">
+                <select id="referenceSelect" onchange="changeReference(this.value)"></select>
+                <button class="link" onclick="openNewReference()">+ New</button>
+            </div>
+            <figure class="thumb"><img id="referenceImage" alt="Reference design" data-zoom></figure>
+            <div class="notice hidden" id="referenceNotice"></div>
+            <div class="row small">
+                <details class="small grow"><summary id="inventorySummary">Counted features</summary>
+                    <ol id="inventoryList" class="inventory"></ol>
+                    <p class="muted" id="inventorySource"></p></details>
+                <button class="link" onclick="openFeatureEditor()">Edit features</button>
+            </div>
 
             <h3>2. Student sketch</h3>
             <label class="drop" id="drop">
@@ -113,6 +124,74 @@
         </div>
     </div>
 </div>
+
+<!-- New reference -->
+<div class="modal hidden" id="newRefModal">
+    <div class="modal-box narrow">
+        <div class="card-head"><h2>New reference design</h2>
+            <button class="link" onclick="$('#newRefModal').classList.add('hidden')">Cancel</button></div>
+        <p class="small">Upload the example design participants saw. A model proposes its features next; you check and confirm them.</p>
+        <input type="text" id="newRefName" placeholder="Name, e.g. Coffee mug study" style="width:100%">
+        <input type="file" id="newRefFile" accept=".png,.jpg,.jpeg,.webp" style="margin:12px 0">
+        <label class="check"><input type="checkbox" id="newRefCheck">
+            The image shows no names, faces or other personal data (it is sent to the model APIs).</label>
+        <div class="row"><span class="spacer"></span>
+            <button class="primary" id="newRefBtn" onclick="saveNewReference()">Upload and detect features</button></div>
+    </div>
+</div>
+
+<!-- Feature editor -->
+<div class="modal hidden" id="featureModal">
+    <div class="modal-box">
+        <div class="card-head">
+            <div><h2>Reference features</h2><p class="muted small" id="featureSub" style="margin:2px 0 0"></p></div>
+            <button class="link" onclick="$('#featureModal').classList.add('hidden')">Cancel</button>
+        </div>
+        <div class="editor">
+            <figure class="thumb"><img id="featureImage" alt="Reference" data-zoom></figure>
+            <div>
+                <div class="row small">
+                    <label>Product type <input type="text" id="productInput" placeholder="e.g. water bottle"></label>
+                    <span class="spacer"></span>
+                    <select id="detectModel" style="flex:0 1 auto"></select>
+                    <button class="secondary small" id="detectBtn" onclick="detectFeatures()">Detect features with AI</button>
+                </div>
+                <p class="small muted" id="detectNote">The proposal replaces the rows below. Check every row: this list is the coding scheme.</p>
+                <table class="edit-table"><thead><tr><th>#</th><th>Name</th><th>Label</th><th>Type</th><th title="Every product of this kind has it: coded, not counted">Essential</th><th>Definition (what a coder looks for)</th><th></th></tr></thead>
+                    <tbody id="featureRows"></tbody></table>
+                <button class="link small" onclick="editRows.push({name:'',label:'',category:'component',essential:false,definition:''}); renderFeatureRows()">+ Add feature</button>
+                <p class="small muted">Changing names, labels or definitions starts a new coding scheme: earlier results of this reference are kept but no longer pooled. Changing only types keeps them.</p>
+                <div class="row">
+                    <input type="text" id="featureInitials" placeholder="Your initials" maxlength="12">
+                    <span class="spacer"></span>
+                    <button class="primary" id="saveFeaturesBtn" onclick="saveFeatures()">Confirm feature list</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Human codes -->
+<div class="modal hidden" id="humanModal">
+    <div class="modal-box narrow">
+        <div class="card-head"><div><h2>Human rater codes</h2><p class="muted small" id="humanSub" style="margin:2px 0 0"></p></div>
+            <button class="link" onclick="$('#humanModal').classList.add('hidden')">Cancel</button></div>
+        <p class="small notice" style="margin-top:0">Enter codes the rater made <b>without seeing the model results</b>, e.g. from their coding sheet.</p>
+        <label class="small">Rater <input type="text" id="humanRater" placeholder="e.g. R1" maxlength="30"></label>
+        <label class="small" style="display:block; margin-top:10px">Fixation count <input type="number" min="0" step="1" data-key="fixation_count" id="humanCount" style="width:70px">
+            <span class="muted">features reused; fill this alone if the rater gave only a total</span></label>
+        <div class="section-label">Reference features</div>
+        <div id="humanFeatures" class="form-grid"></div>
+        <div class="section-label">Other reused elements of the example (number, by type)</div>
+        <div id="humanOther" class="form-grid"></div>
+        <div class="section-label">Pilot dimensions (optional)</div>
+        <div id="humanDims" class="form-grid"></div>
+        <input type="text" id="humanNotes" placeholder="Notes (optional)" style="width:100%; margin-top:10px">
+        <div class="row"><span class="spacer"></span>
+            <button class="primary" onclick="saveHuman()">Save codes</button></div>
+    </div>
+</div>
+<input type="file" id="humanFile" accept=".csv" hidden>
 
 <div class="lightbox hidden" id="lightbox" onclick="this.classList.add('hidden')"><img alt=""></div>
 <div id="toasts"></div>

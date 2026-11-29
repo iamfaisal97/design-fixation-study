@@ -12,6 +12,11 @@ Each of the three models is asked two things, with two separate prompts:
                 modified / copied, other reused elements are listed, and the
                 counts are derived here, never asked of the model.
 
+The inventory (the features that are counted) belongs to the reference
+design. For a new reference image, detect_features() asks one model to
+propose the list; a researcher edits and confirms it (references.py)
+before any sketch is coded against it.
+
 This module does not touch the web layer; main.py calls evaluate_sketch().
 """
 
@@ -51,6 +56,9 @@ MAX_ATTEMPTS = int(os.getenv("MAX_ATTEMPTS", "3"))
 DIMENSIONS = ["structural_fixation", "functional_fixation", "surface_fixation"]
 LEVELS = ["none", "low", "moderate", "high"]
 STATUSES = ["absent", "modified", "copied"]
+# Types of fixed features (NordDesign 2026: "shapes, components, or
+# stylistic attributes").
+CATEGORIES = ["component", "shape", "style"]
 
 # Open question for the research team: does a redesigned ("modified") element count as
 # a fixed feature? Both counts are always stored; this picks the headline.
@@ -96,76 +104,119 @@ DIMENSIONS_PROMPT_VERSION = "dimensions-v1"
 # Reference inventory (the features that are counted)
 # ------------------------------------------------------------------
 
+# Categories of the six annotated features are a proposal for the research
+# team to confirm; they only affect the "types of fixed features" table.
+DEFAULT_PRODUCT = "water bottle"
 DEFAULT_INVENTORY = [
     {"key": "straw", "name": "Straw", "label": "1", "essential": False,
+     "category": "component",
      "definition": "a drinking straw or spout protruding from the lid "
                    "for sipping"},
-    {"key": "lock", "name": "Lock", "label": "2", "essential": False,
+    {"key": "lock", "category": "component", "name": "Lock", "label": "2", "essential": False,
      "definition": "a latch, clip, or locking mechanism securing the lid "
                    "or spout"},
-    {"key": "handle", "name": "Handle", "label": "3", "essential": False,
+    {"key": "handle", "category": "component", "name": "Handle", "label": "3", "essential": False,
      "definition": "a carrying handle, loop, or strap attached to the "
                    "bottle or lid"},
-    {"key": "scale", "name": "Scale", "label": "4", "essential": False,
+    {"key": "scale", "category": "style", "name": "Scale", "label": "4", "essential": False,
      "definition": "volume or intake markings on the bottle body "
                    "(a graduated scale)"},
-    {"key": "curve", "name": "Curve", "label": "5", "essential": False,
+    {"key": "curve", "category": "shape", "name": "Curve", "label": "5", "essential": False,
      "definition": "the waisted or indented grip contour of the reference "
                    "bottle body"},
-    {"key": "second_cup", "name": "Second Cup", "label": "6",
-     "essential": False,
+    {"key": "second_cup", "category": "component", "name": "Second Cup",
+     "label": "6", "essential": False,
      "definition": "a flip-open cap or lid that serves as a secondary cup "
                    "or cover"},
 ]
 INVENTORY_COLUMNS = ["key", "name", "label", "definition", "essential"]
 KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
+MAX_FEATURES = 30
+
+
+def make_key(name: str, taken=()) -> str:
+    """snake_case key for a feature name, unique among taken."""
+    base = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "feature"
+    if not base[0].isalpha():
+        base = "f_" + base
+    key, number = base[:40], 2
+    while key in taken:
+        key, number = f"{base[:36]}_{number}", number + 1
+    return key
+
+
+def validate_inventory(inventory) -> list:
+    """
+    Normalised copy of an inventory (list of dicts with key, name, label,
+    definition, essential, category). Raises ValueError listing every
+    problem. "essential" elements (every product of the kind has them) are
+    coded but never counted.
+    """
+    if not isinstance(inventory, list) or not inventory:
+        raise ValueError("the feature list is empty")
+    if len(inventory) > MAX_FEATURES:
+        raise ValueError(f"at most {MAX_FEATURES} features")
+    clean, errors, seen = [], [], set()
+    for number, element in enumerate(inventory, start=1):
+        if not isinstance(element, dict):
+            errors.append(f"feature {number} is not an object")
+            continue
+        name = str(element.get("name") or "").strip()
+        key = str(element.get("key") or "").strip() or make_key(name, seen)
+        definition = str(element.get("definition") or "").strip()
+        category = str(element.get("category") or "").strip().lower()
+        essential = element.get("essential", False)
+        if isinstance(essential, str):
+            essential = essential.strip().lower() in ("1", "true", "yes")
+        if not KEY_PATTERN.match(key) or key in seen:
+            errors.append(f"feature {number}: bad or duplicate key {key!r}")
+        if not name or not definition:
+            errors.append(f"feature {number}: name and definition are required")
+        if category and category not in CATEGORIES:
+            errors.append(f"feature {number}: category must be one of {CATEGORIES}")
+        seen.add(key)
+        clean.append({"key": key, "name": name,
+                      "label": str(element.get("label") or "").strip(),
+                      "definition": definition.rstrip("."),
+                      "essential": bool(essential), "category": category})
+    if not errors and not any(not element["essential"] for element in clean):
+        errors.append("at least one feature must be non-essential (counted)")
+    if errors:
+        raise ValueError("; ".join(errors))
+    return clean
 
 
 def load_inventory(path: Path = INVENTORY_FILE) -> list:
     """
-    Read stimuli/reference_inventory.csv, or the six annotated features if
-    it does not exist. "essential" elements (every bottle has them) are
-    coded but never counted. Raises ValueError on malformed content.
+    Inventory of the built-in reference: stimuli/reference_inventory.csv,
+    or the six annotated features if it does not exist. The CSV may have
+    an optional "category" column. Raises ValueError on malformed content.
     """
     if not path.exists():
         return [dict(element) for element in DEFAULT_INVENTORY]
 
-    inventory, errors, seen = [], [], set()
     with path.open("r", encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file)
         missing = set(INVENTORY_COLUMNS) - set(reader.fieldnames or [])
         if missing:
             raise ValueError(f"{path} is missing columns: {sorted(missing)}")
-        for line, row in enumerate(reader, start=2):
-            key = (row["key"] or "").strip()
-            essential = (row["essential"] or "").strip()
-            if not KEY_PATTERN.match(key) or key in seen:
-                errors.append(f"line {line}: bad or duplicate key {key!r}")
-            if not (row["name"] or "").strip() or not (row["definition"] or "").strip():
-                errors.append(f"line {line}: name and definition are required")
-            if essential not in ("0", "1"):
-                errors.append(f"line {line}: essential must be 0 or 1")
-            seen.add(key)
-            inventory.append({
-                "key": key,
-                "name": row["name"].strip(),
-                "label": (row["label"] or "").strip(),
-                "definition": row["definition"].strip(),
-                "essential": essential == "1",
-            })
-
-    if not any(not element["essential"] for element in inventory):
-        errors.append("at least one element must be non-essential")
-    if errors:
-        raise ValueError(f"{path}: " + "; ".join(errors))
-    return inventory
+        rows = list(reader)
+    bad = [line for line, row in enumerate(rows, start=2)
+           if (row["essential"] or "").strip() not in ("0", "1")]
+    if bad:
+        raise ValueError(f"{path}: essential must be 0 or 1 (lines {bad})")
+    try:
+        return validate_inventory([{**row, "essential": row["essential"].strip() == "1"}
+                                   for row in rows])
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}")
 
 
-def features_prompt(inventory: list) -> str:
+def features_prompt(inventory: list, product: str = DEFAULT_PRODUCT) -> str:
     lines = []
     for number, element in enumerate(inventory, start=1):
         label = f" (label {element['label']})" if element["label"] else ""
-        essential = " [common to most water bottles]" if element["essential"] else ""
+        essential = f" [essential: every {product} has this]" if element["essential"] else ""
         lines.append(f"{number}. {element['key'].upper()}{label}{essential}: "
                      f"{element['definition']}.")
     schema = ",\n".join(
@@ -175,7 +226,7 @@ def features_prompt(inventory: list) -> str:
 
     return f"""You are an expert design researcher trained in coding design fixation from engineering sketches. You will be shown two images:
 
-1. EXAMPLE DESIGN: the reference water bottle shown to the participant before ideation. Numbered labels on the image mark annotated features; the labels themselves are coding aids, not part of the design.
+1. EXAMPLE DESIGN: the reference {product} shown to the participant before ideation. Any numbered labels, arrows or captions on the image mark features; they are coding aids, not part of the design.
 2. STUDENT IDEA: one design idea produced by the participant.
 
 Design fixation is the reuse of elements of the example in a new idea. Your task is to code, element by element, which elements of the example the student idea reuses.
@@ -188,7 +239,7 @@ For each reference element, choose exactly one status:
 - "modified": the element appears and serves the same role, but its form has been noticeably changed (for example a different shape, size, position, or mechanism).
 - "absent": the element does not appear, or the idea fulfils that role with something unrelated to the example's element.
 
-Then list in "other_reused_elements" every other non-essential element of the example (a shape, component, or stylistic attribute) that the student idea reuses and that is NOT one of the reference elements above. Elements every water bottle needs (a container body, an opening, some form of closure) do not count on their own; a specific form of them that matches the example does. Use an empty list if there are none.
+Then list in "other_reused_elements" every other non-essential element of the example (a shape, component, or stylistic attribute) that the student idea reuses and that is NOT one of the reference elements above. Elements that every {product} needs do not count on their own; a specific form of them that matches the example does. Use an empty list if there are none.
 
 INSTRUCTIONS:
 - Compare ONLY the student idea against the example design.
@@ -207,9 +258,41 @@ Respond in EXACTLY this JSON format and nothing else:
 }}"""
 
 
-def features_prompt_version(inventory: list) -> str:
-    text = json.dumps(inventory, sort_keys=True, ensure_ascii=False)
-    return "features-v1+inv-" + hashlib.sha256(text.encode()).hexdigest()[:8]
+def features_prompt_version(inventory: list, product: str = DEFAULT_PRODUCT) -> str:
+    """Changes whenever the coding task changes (prompt text, i.e. product,
+    features, labels, definitions). Feature categories are not part of the
+    prompt, so editing them keeps earlier results comparable."""
+    text = features_prompt(inventory, product)
+    return "features-v2+" + hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
+DETECT_PROMPT = """You are an expert design researcher preparing a design-fixation study. The image shows the EXAMPLE DESIGN that participants will see before they sketch their own ideas. Each participant sketch will later be checked for which features of this example it reuses.
+
+List the features of the example that a participant could reuse:
+- Every distinctive feature, of three types: "component" (a part or mechanism), "shape" (the overall form or a characteristic contour), "style" (markings, surface treatment, colour scheme, pattern).
+- Also the basic elements that every product of this kind needs (for a water bottle: the container body, an opening, a closure). Mark those "essential": true; they are coded but not counted as fixation.
+- If the image has numbered labels, arrows or captions marking features, include every marked feature, use its caption as the name and its number as "label", in label order, before any other features.
+- Only features that are visible in the image. Do not invent features and do not list a feature twice.
+- One-sentence definitions, specific enough that a coder can decide whether a sketch contains the feature.
+
+Respond in EXACTLY this JSON format and nothing else:
+{
+  "product": "short name of the product type, e.g. water bottle",
+  "features": [
+    {"name": "Short name", "label": "number on the image, or empty", "category": "component|shape|style", "essential": false, "definition": "sentence"}
+  ]
+}"""
+DETECT_PROMPT_VERSION = "detect-v1"
+
+
+def validate_detection(data: dict) -> None:
+    if not str(data.get("product") or "").strip():
+        raise ValueError("response is missing 'product'")
+    features = data.get("features")
+    if not isinstance(features, list) or not features:
+        raise ValueError("response has no 'features'")
+    validate_inventory([{k: v for k, v in f.items() if k != "key"} if isinstance(f, dict) else f
+                        for f in features])
 
 
 # ------------------------------------------------------------------
@@ -288,7 +371,7 @@ def feature_counts(data: dict, inventory: list,
 
 
 # ------------------------------------------------------------------
-# Model callers: (prompt, reference_b64, sketch_b64) -> CallResult
+# Model callers: (prompt, images) -> CallResult; images are base64 PNGs
 # ------------------------------------------------------------------
 
 @dataclass
@@ -310,38 +393,37 @@ def _anthropic():
     return anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
 
-def _openai_style_content(prompt, reference_b64, sketch_b64):
+def _openai_style_content(prompt, images):
     return [{"type": "text", "text": prompt}] + [
         {"type": "image_url",
          "image_url": {"url": f"data:image/png;base64,{b64}", "detail": "high"}}
-        for b64 in (reference_b64, sketch_b64)]
+        for b64 in images]
 
 
-def call_gpt4o(prompt, reference_b64, sketch_b64) -> CallResult:
+def call_gpt4o(prompt, images) -> CallResult:
     response = _openai().chat.completions.create(
         model=MODELS["gpt4o"][1], temperature=0, max_tokens=MAX_TOKENS,
-        messages=[{"role": "user", "content": _openai_style_content(
-            prompt, reference_b64, sketch_b64)}])
+        messages=[{"role": "user", "content": _openai_style_content(prompt, images)}])
     usage = response.usage
     return CallResult(response.choices[0].message.content,
                       getattr(usage, "prompt_tokens", None),
                       getattr(usage, "completion_tokens", None))
 
 
-def call_claude(prompt, reference_b64, sketch_b64) -> CallResult:
+def call_claude(prompt, images) -> CallResult:
     response = _anthropic().messages.create(
         model=MODELS["claude"][1], temperature=0, max_tokens=MAX_TOKENS,
         messages=[{"role": "user", "content": [{"type": "text", "text": prompt}] + [
             {"type": "image", "source": {"type": "base64",
                                          "media_type": "image/png", "data": b64}}
-            for b64 in (reference_b64, sketch_b64)]}])
+            for b64 in images]}])
     text = "".join(block.text for block in response.content
                    if getattr(block, "type", None) == "text")
     return CallResult(text, getattr(response.usage, "input_tokens", None),
                       getattr(response.usage, "output_tokens", None))
 
 
-def call_grok(prompt, reference_b64, sketch_b64) -> CallResult:
+def call_grok(prompt, images) -> CallResult:
     with httpx.Client(timeout=120) as client:
         response = client.post(
             "https://api.x.ai/v1/chat/completions",
@@ -349,7 +431,7 @@ def call_grok(prompt, reference_b64, sketch_b64) -> CallResult:
             json={"model": MODELS["grok"][1], "temperature": 0,
                   "max_tokens": MAX_TOKENS,
                   "messages": [{"role": "user", "content": _openai_style_content(
-                      prompt, reference_b64, sketch_b64)}]})
+                      prompt, images)}]})
         response.raise_for_status()
         data = response.json()
     usage = data.get("usage") or {}
@@ -372,14 +454,14 @@ def encode_image(path: Path) -> str:
     return base64.b64encode(Path(path).read_bytes()).decode()
 
 
-def _call(model, prompt, validate, reference_b64, sketch_b64) -> dict:
+def _call(model, prompt, validate, images) -> dict:
     """One model, one prompt. API errors are retried; bad answers are not."""
     started = time.perf_counter()
     raw, result, attempt = None, None, 0
     try:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
-                result = CALLERS[model](prompt, reference_b64, sketch_b64)
+                result = CALLERS[model](prompt, images)
                 break
             except Exception:
                 if attempt == MAX_ATTEMPTS:
@@ -401,15 +483,31 @@ def _call(model, prompt, validate, reference_b64, sketch_b64) -> dict:
     return entry
 
 
+def detect_features(image_path: Path, model: str) -> dict:
+    """Ask one model to propose the feature list of a reference image."""
+    if model not in MODELS:
+        raise ValueError(f"unknown model {model!r}")
+    answer = _call(model, DETECT_PROMPT, validate_detection, [encode_image(image_path)])
+    if answer["status"] == "success":
+        data = answer["data"]
+        answer["product"] = str(data["product"]).strip()
+        answer["inventory"] = validate_inventory(
+            [{k: v for k, v in f.items() if k != "key"} for f in data["features"]])
+    answer.update({"model": model, "model_id": MODELS[model][1],
+                   "prompt_version": DETECT_PROMPT_VERSION})
+    return answer
+
+
 def evaluate_sketch(sketch_path: Path, reference_path: Path = REFERENCE_IMAGE,
-                    inventory: list | None = None) -> dict:
+                    inventory: list | None = None,
+                    product: str = DEFAULT_PRODUCT) -> dict:
     """
     Code one (already anonymized) sketch with all three models and both
     prompts. The six calls run in parallel.
     """
     inventory = inventory if inventory is not None else load_inventory()
-    count_prompt = features_prompt(inventory)
-    reference_b64, sketch_b64 = encode_image(reference_path), encode_image(sketch_path)
+    count_prompt = features_prompt(inventory, product)
+    images = [encode_image(reference_path), encode_image(sketch_path)]
     tasks = {}
     for model in MODELS:
         tasks[(model, "dimensions")] = (DIMENSIONS_PROMPT, validate_dimensions)
@@ -417,8 +515,7 @@ def evaluate_sketch(sketch_path: Path, reference_path: Path = REFERENCE_IMAGE,
             count_prompt, lambda data: validate_features(data, inventory))
 
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
-        futures = {key: pool.submit(_call, key[0], prompt, validate,
-                                    reference_b64, sketch_b64)
+        futures = {key: pool.submit(_call, key[0], prompt, validate, images)
                    for key, (prompt, validate) in tasks.items()}
         answers = {key: future.result() for key, future in futures.items()}
 
@@ -433,7 +530,8 @@ def evaluate_sketch(sketch_path: Path, reference_path: Path = REFERENCE_IMAGE,
 
     return {
         "prompt_versions": {"dimensions": DIMENSIONS_PROMPT_VERSION,
-                            "features": features_prompt_version(inventory)},
+                            "features": features_prompt_version(inventory, product)},
+        "product": product,
         "inventory": inventory,
         "temperature": 0,
         "max_tokens": MAX_TOKENS,

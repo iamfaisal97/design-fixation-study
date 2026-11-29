@@ -36,3 +36,23 @@ chat-LLM Bias.txt
 # Internal working notes: confidential peer reviews and superseded plans
 REVISION_PLAN.md
 FEATURE_FIXATION_PLAN.md
+
+# Uploaded reference designs and their feature lists
+references/
+
+# Any other env files with keys (the template is kept)
+.env.*
+!.env.example
+
+# Spreadsheets and exports with model or human ratings, wherever they are saved
+*.ods
+*.xlsx
+*.xls
+*.csv
+!stimuli/reference_inventory.example.csv
+
+# Logs, editor and OS files
+*.log
+.DS_Store
+.vscode/
+.idea/
