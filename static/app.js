@@ -77,11 +77,6 @@ async function loadSketches(select) {
         ? '<option value="">Choose an anonymized sketch…</option>' + sketches.map(s =>
             `<option value="${esc(s.sketch_id)}">${esc(s.sketch_id)}${s.evaluated_at ? (s.changed_since_evaluation ? ' (re-anonymized)' : ' ✓') : ''}</option>`).join('')
         : '<option value="">No anonymized sketches yet</option>';
-    const notice = $('#unanonNotice');
-    notice.classList.toggle('hidden', !data.not_anonymized.length);
-    notice.innerHTML = `${data.not_anonymized.length} sketch file(s) in <code>stimuli/</code> were never anonymized
-        (${esc(data.not_anonymized.slice(0, 4).join(', '))}${data.not_anonymized.length > 4 ? ', …' : ''}) and cannot be sent.
-        Drop each original scan here; a file named like <code>sketch_01.png</code> keeps its id.`;
     $('#runAllBtn').textContent = `Evaluate all sketches (${sketches.length})`;
     $('#runAllBtn').disabled = !sketches.length;
     selectSketch(select ?? current ?? '');
